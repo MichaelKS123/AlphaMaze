@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaMaze - Challenging Word Search Puzzle by Michael Semera</title>
+    <style>
+        /* ═══════════════════════════════════════════════════════════
+           ALPHAMAZE v1.0 - Word Search Puzzle Game
+           by Michael Semera
+           ═══════════════════════════════════════════════════════════ */
+        
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --bg-color: #ecf0f1;
+            --text-color: #2c3e50;
+            --cell-size: 40px;
+            --cell-border: #bdc3c7;
+            --selected-color: #3498db40;
+            --found-color: #27ae6080;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid var(--secondary-color);
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 3em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+            font-style: italic;
+        }
+
+        .author {
+            margin-top: 10px;
+            color: #95a5a6;
+            font-size: 0.9em;
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--bg-color);
+            border-radius: 10px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+        }
+
+        .btn-difficulty {
+            background: white;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+
+        .btn-difficulty.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .grid-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .word-grid {
+            display: inline-grid;
+            gap: 2px;
+            padding: 10px;
+            background: var(--bg-color);
+            border-radius: 10px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .grid-cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            background: white;
+            border: 2px solid var(--cell-border);
+            border-radius: 5px;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+
+        .grid-cell:hover {
+            transform: scale(1.05);
+            border-color: var(--secondary-color);
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.3);
+        }
+
+        .grid-cell.selected {
+            background: var(--selected-color);
+            border-color: var(--secondary-color);
+        }
+
+        .grid-cell.found {
+            background: var(--found-color);
+            border-color: var(--success-color);
+            animation: pulse 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .word-list {
+            padding: 20px;
+            background: var(--bg-color);
+            border-radius: 10px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .word-list h3 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            font-size: 1.3em;
+            text-align: center;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+        }
+
+        .word-list-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .word-item {
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .word-item.found {
+            background: var(--found-color);
+            text-decoration: line-through;
+            color: var(--success-color);
+            border-color: var(--success-color);
+        }
+
+        .word-item:not(.found) {
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            animation: zoomIn 0.3s ease-out;
+        }
+
+        @keyframes zoomIn {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-content h2 {
+            font-size: 2.5em;
+            color: var(--success-color);
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: var(--text-color);
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--accent-color);
+            position: absolute;
+            animation: confetti-fall 3s linear;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid var(--bg-color);
+            color: #7f8c8d;
+        }
+
+        .hint-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .hint-section h4 {
+            color: var(--warning-color);
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 968px) {
+            .game-area {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .game-controls {
+                flex-direction: column;
+            }
+
+            .stats {
+                justify-content: center;
+            }
+
+            :root {
+                --cell-size: 35px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            :root {
+                --cell-size: 30px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔤 AlphaMaze 🔍</h1>
+            <p class="subtitle">The Ultimate Word Search Challenge</p>
+            <p class="author">Created by Michael Semera</p>
+        </header>
+
+        <div class="game-controls">
+            <div class="stats">
+                <div class="stat-item">
+                    <span class="stat-label">Words Found</span>
+                    <span class="stat-value" id="wordsFound">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Total Words</span>
+                    <span class="stat-value" id="totalWords">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Time</span>
+                    <span class="stat-value" id="timer">00:00</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Score</span>
+                    <span class="stat-value" id="score">0</span>
+                </div>
+            </div>
+
+            <div class="difficulty-selector">
+                <button class="btn btn-difficulty" data-difficulty="easy">Easy</button>
+                <button class="btn btn-difficulty active" data-difficulty="medium">Medium</button>
+                <button class="btn btn-difficulty" data-difficulty="hard">Hard</button>
+            </div>
+
+            <div>
+                <button class="btn btn-primary" id="newGameBtn">New Game</button>
+                <button class="btn btn-warning" id="hintBtn">Hint (3)</button>
+            </div>
+        </div>
+
+        <div class="game-area">
+            <div class="grid-container">
+                <div class="word-grid" id="wordGrid"></div>
+            </div>
+            
+            <div class="word-list">
+                <h3>Words to Find</h3>
+                <div class="word-list-items" id="wordList"></div>
+                <div class="hint-section" id="hintSection" style="display: none;">
+                    <h4>💡 Hint</h4>
+                    <p id="hintText"></p>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2025 AlphaMaze by Michael Semera | UK Edition | All Rights Reserved</p>
+            <p>Word Search Puzzle Game - Find all the words in the grid!</p>
+        </footer>
+    </div>
+
+    <div class="modal" id="victoryModal">
+        <div class="modal-content">
+            <h2>🎉 Brilliant! 🎉</h2>
+            <p>You've found all the words!</p>
+            <p id="finalTime"></p>
+            <p id="finalScore"></p>
+            <button class="btn btn-success" id="playAgainBtn">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ═══════════════════════════════════════════════════════════
+         * ALPHAMAZE v1.0 - Word Search Puzzle Game
+         * by Michael Semera
+         * 
+         * A challenging word search puzzle game with multiple
+         * difficulty levels, timer, scoring system, and hints.
+         * 
+         * Features:
+         * - Three difficulty levels (Easy, Medium, Hard)
+         * - Timer and scoring system
+         * - Hint system
+         * - Word highlighting
+         * - Victory animation
+         * - Responsive design
+         * - UK English word list
+         * ═══════════════════════════════════════════════════════════
+         */
+
+        class AlphaMaze {
+            constructor() {
+                this.grid = [];
+                this.words = [];
+                this.foundWords = new Set();
+                this.selectedCells = [];
+                this.isSelecting = false;
+                this.difficulty = 'medium';
+                this.timer = 0;
+                this.timerInterval = null;
+                this.score = 0;
+                this.hintsRemaining = 3;
+                this.wordPositions = new Map();
+                
+                // UK English themed word lists for different difficulties
+                this.wordLists = {
+                    easy: [
+                        'THEATRE', 'COLOUR', 'FAVOUR', 'HONOUR', 'LABOUR',
+                        'CENTRE', 'METRE', 'LITRE', 'TRAVELLING', 'CANCELLED',
+                        'GREY', 'TYRE', 'DEFENCE', 'LICENCE', 'PROGRAMME'
+                    ],
+                    medium: [
+                        'ORGANISATION', 'REALISE', 'ANALYSE', 'CATALOGUE', 'DIALOGUE',
+                        'ALUMINIUM', 'AEROPLANE', 'NEIGHBOURHOOD', 'BEHAVIOUR', 'FLAVOUR',
+                        'PARLOUR', 'SPLENDOUR', 'HARBOUR', 'VAPOUR', 'RUMOUR',
+                        'FIBRE', 'CALIBRE', 'SOMBRE', 'MANOEUVRE', 'OMELETTE'
+                    ],
+                    hard: [
+                        'ACKNOWLEDGEMENT', 'JUDGEMENT', 'ENCYCLOPAEDIA', 'ARCHAEOLOGY',
+                        'ANAESTHETIC', 'OESTROGEN', 'PAEDIATRIC', 'ORTHOPAEDIC',
+                        'DIARRHOEA', 'MANOEUVRE', 'FLAVOURSOME', 'MARVELLOUS',
+                        'JEWELLERY', 'WOOLLEN', 'MODELLED', 'TRAVELLER',
+                        'NEIGHBOUR', 'FAVOURITE', 'COLOURFUL', 'GLOBALISATION'
+                    ]
+                };
+                
+                this.initializeGame();
+                this.attachEventListeners();
+            }
+
+            initializeGame() {
+                const gridSize = this.getGridSize();
+                this.createGrid(gridSize);
+                this.selectWords();
+                this.placeWords();
+                this.fillEmptyCells();
+                this.renderGrid();
+                this.renderWordList();
+                this.resetTimer();
+                this.score = 0;
+                this.updateStats();
+            }
+
+            getGridSize() {
+                switch(this.difficulty) {
+                    case 'easy': return 10;
+                    case 'medium': return 15;
+                    case 'hard': return 20;
+                    default: return 15;
+                }
+            }
+
+            createGrid(size) {
+                this.grid = Array(size).fill().map(() => Array(size).fill(''));
+            }
+
+            selectWords() {
+                const wordList = this.wordLists[this.difficulty];
+                const numWords = this.difficulty === 'easy' ? 8 : 
+                                this.difficulty === 'medium' ? 10 : 12;
+                
+                this.words = this.shuffleArray([...wordList]).slice(0, numWords);
+            }
+
+            placeWords() {
+                this.wordPositions.clear();
+                const directions = [
+                    {dx: 0, dy: 1},   // Down
+                    {dx: 1, dy: 0},   // Right
+                    {dx: 1, dy: 1},   // Diagonal down-right
+                    {dx: 1, dy: -1},  // Diagonal up-right
+                    {dx: 0, dy: -1},  // Up
+                    {dx: -1, dy: 0},  // Left
+                    {dx: -1, dy: -1}, // Diagonal up-left
+                    {dx: -1, dy: 1}   // Diagonal down-left
+                ];
+
+                for (const word of this.words) {
+                    let placed = false;
+                    let attempts = 0;
+                    
+                    while (!placed && attempts < 100) {
+                        const direction = directions[Math.floor(Math.random() * directions.length)];
+                        const startX = Math.floor(Math.random() * this.grid.length);
+                        const startY = Math.floor(Math.random() * this.grid.length);
+                        
+                        if (this.canPlaceWord(word, startX, startY, direction)) {
+                            this.placeWord(word, startX, startY, direction);
+                            placed = true;
+                        }
+                        
+                        attempts++;
+                    }
+                }
+            }
+
+            canPlaceWord(word, x, y, direction) {
+                for (let i = 0; i < word.length; i++) {
+                    const newX = x + (direction.dx * i);
+                    const newY = y + (direction.dy * i);
+                    
+                    if (newX < 0 || newX >= this.grid.length || 
+                        newY < 0 || newY >= this.grid.length) {
+                        return false;
+                    }
+                    
+                    if (this.grid[newY][newX] !== '' && 
+                        this.grid[newY][newX] !== word[i]) {
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+
+            placeWord(word, x, y, direction) {
+                const positions = [];
+                
+                for (let i = 0; i < word.length; i++) {
+                    const newX = x + (direction.dx * i);
+                    const newY = y + (direction.dy * i);
+                    this.grid[newY][newX] = word[i];
+                    positions.push({x: newX, y: newY});
+                }
+                
+                this.wordPositions.set(word, positions);
+            }
+
+            fillEmptyCells() {
+                const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                
+                for (let y = 0; y < this.grid.length; y++) {
+                    for (let x = 0; x < this.grid[y].length; x++) {
+                        if (this.grid[y][x] === '') {
+                            this.grid[y][x] = letters[Math.floor(Math.random() * letters.length)];
+                        }
+                    }
+                }
+            }
+
+            renderGrid() {
+                const gridElement = document.getElementById('wordGrid');
+                gridElement.innerHTML = '';
+                gridElement.style.gridTemplateColumns = `repeat(${this.grid.length}, var(--cell-size))`;
+                
+                for (let y = 0; y < this.grid.length; y++) {
+                    for (let x = 0; x < this.grid[y].length; x++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'grid-cell';
+                        cell.textContent = this.grid[y][x];
+                        cell.dataset.x = x;
+                        cell.dataset.y = y;
+                        gridElement.appendChild(cell);
+                    }
+                }
+            }
+
+            renderWordList() {
+                const listElement = document.getElementById('wordList');
+                listElement.innerHTML = '';
+                
+                this.words.forEach(word => {
+                    const item = document.createElement('div');
+                    item.className = 'word-item';
+                    item.textContent = word;
+                    item.dataset.word = word;
+                    listElement.appendChild(item);
+                });
+            }
+
+            attachEventListeners() {
+                const gridElement = document.getElementById('wordGrid');
+                
+                gridElement.addEventListener('mousedown', (e) => this.startSelection(e));
+                gridElement.addEventListener('mouseover', (e) => this.continueSelection(e));
+                gridElement.addEventListener('mouseup', () => this.endSelection());
+                
+                gridElement.addEventListener('touchstart', (e) => this.startSelection(e), {passive: false});
+                gridElement.addEventListener('touchmove', (e) => this.continueSelection(e), {passive: false});
+                gridElement.addEventListener('touchend', () => this.endSelection());
+
+                document.getElementById('newGameBtn').addEventListener('click', () => this.newGame());
+                document.getElementById('hintBtn').addEventListener('click', () => this.showHint());
+                document.getElementById('playAgainBtn').addEventListener('click', () => this.newGame());
+
+                document.querySelectorAll('.btn-difficulty').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.changeDifficulty(e.target.dataset.difficulty));
+                });
+            }
+
+            startSelection(e) {
+                e.preventDefault();
+                this.isSelecting = true;
+                this.selectedCells = [];
+                this.clearSelection();
+                
+                const cell = e.target.closest('.grid-cell');
+                if (cell) {
+                    this.addToSelection(cell);
+                }
+            }
+
+            continueSelection(e) {
+                if (!this.isSelecting) return;
+                e.preventDefault();
+                
+                let cell;
+                if (e.type === 'touchmove') {
+                    const touch = e.touches[0];
+                    cell = document.elementFromPoint(touch.clientX, touch.clientY);
+                    cell = cell?.closest('.grid-cell');
+                } else {
+                    cell = e.target.closest('.grid-cell');
+                }
+                
+                if (cell && !this.selectedCells.includes(cell)) {
+                    this.addToSelection(cell);
+                }
+            }
+
+            addToSelection(cell) {
+                this.selectedCells.push(cell);
+                cell.classList.add('selected');
+            }
+
+            endSelection() {
+                if (!this.isSelecting) return;
+                this.isSelecting = false;
+                
+                const selectedWord = this.selectedCells.map(cell => cell.textContent).join('');
+                const reversedWord = selectedWord.split('').reverse().join('');
+                
+                if (this.words.includes(selectedWord) && !this.foundWords.has(selectedWord)) {
+                    this.foundWord(selectedWord);
+                } else if (this.words.includes(reversedWord) && !this.foundWords.has(reversedWord)) {
+                    this.foundWord(reversedWord);
+                } else {
+                    this.clearSelection();
+                }
+            }
+
+            foundWord(word) {
+                this.foundWords.add(word);
+                this.selectedCells.forEach(cell => cell.classList.add('found'));
+                this.clearSelection();
+                
+                const wordItem = document.querySelector(`.word-item[data-word="${word}"]`);
+                if (wordItem) {
+                    wordItem.classList.add('found');
+                }
+                
+                this.score += word.length * 10;
+                this.updateStats();
+                
+                if (this.foundWords.size === this.words.length) {
+                    this.gameWon();
+                }
+            }
+
+            clearSelection() {
+                this.selectedCells.forEach(cell => cell.classList.remove('selected'));
+                this.selectedCells = [];
+            }
+
+            showHint() {
+                if (this.hintsRemaining <= 0) return;
+                
+                const remainingWords = this.words.filter(word => !this.foundWords.has(word));
+                if (remainingWords.length === 0) return;
+                
+                const randomWord = remainingWords[Math.floor(Math.random() * remainingWords.length)];
+                const positions = this.wordPositions.get(randomWord);
+                
+                if (positions && positions.length > 0) {
+                    const firstPos = positions[0];
+                    const cell = document.querySelector(`.grid-cell[data-x="${firstPos.x}"][data-y="${firstPos.y}"]`);
+                    
+                    if (cell) {
+                        cell.style.background = '#f39c1250';
+                        setTimeout(() => {
+                            cell.style.background = '';
+                        }, 2000);
+                    }
+                }
+                
+                const hintSection = document.getElementById('hintSection');
+                const hintText = document.getElementById('hintText');
+                hintText.textContent = `First letter of "${randomWord}" is highlighted!`;
+                hintSection.style.display = 'block';
+                
+                setTimeout(() => {
+                    hintSection.style.display = 'none';
+                }, 3000);
+                
+                this.hintsRemaining--;
+                document.getElementById('hintBtn').textContent = `Hint (${this.hintsRemaining})`;
+                
+                if (this.hintsRemaining === 0) {
+                    document.getElementById('hintBtn').disabled = true;
+                    document.getElementById('hintBtn').style.opacity = '0.5';
+                }
+            }
+
+            resetTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                }
+                
+                this.timer = 0;
+                this.timerInterval = setInterval(() => {
+                    this.timer++;
+                    this.updateTimer();
+                }, 1000);
+            }
+
+            updateTimer() {
+                const minutes = Math.floor(this.timer / 60);
+                const seconds = this.timer % 60;
+                document.getElementById('timer').textContent = 
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+
+            updateStats() {
+                document.getElementById('wordsFound').textContent = this.foundWords.size;
+                document.getElementById('totalWords').textContent = this.words.length;
+                document.getElementById('score').textContent = this.score;
+            }
+
+            changeDifficulty(newDifficulty) {
+                this.difficulty = newDifficulty;
+                
+                document.querySelectorAll('.btn-difficulty').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                event.target.classList.add('active');
+                this.newGame();
+            }
+
+            newGame() {
+                this.foundWords.clear();
+                this.hintsRemaining = 3;
+                document.getElementById('hintBtn').textContent = `Hint (${this.hintsRemaining})`;
+                document.getElementById('hintBtn').disabled = false;
+                document.getElementById('hintBtn').style.opacity = '1';
+                document.getElementById('hintSection').style.display = 'none';
+                document.getElementById('victoryModal').classList.remove('show');
+                this.initializeGame();
+            }
+
+            gameWon() {
+                clearInterval(this.timerInterval);
+                
+                const modal = document.getElementById('victoryModal');
+                const finalTime = document.getElementById('finalTime');
+                const finalScore = document.getElementById('finalScore');
+                
+                const minutes = Math.floor(this.timer / 60);
+                const seconds = this.timer % 60;
+                
+                finalTime.textContent = `Time: ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                finalScore.textContent = `Final Score: ${this.score} points`;
+                
+                modal.classList.add('show');
+                this.createConfetti();
+            }
+
+            createConfetti() {
+                const colors = ['#e74c3c', '#3498db', '#f39c12', '#27ae60', '#9b59b6'];
+                
+                for (let i = 0; i < 50; i++) {
+                    setTimeout(() => {
+                        const confetti = document.createElement('div');
+                        confetti.className = 'confetti';
+                        confetti.style.left = Math.random() * 100 + '%';
+                        confetti.style.top = '-10px';
+                        confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                        confetti.style.position = 'fixed';
+                        document.body.appendChild(confetti);
+                        
+                        setTimeout(() => confetti.remove(), 3000);
+                    }, i * 30);
+                }
+            }
+
+            shuffleArray(array) {
+                const shuffled = [...array];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            }
+        }
+
+        // Initialize the game when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            const game = new AlphaMaze();
+        });
+    </script>
+</body>
+</html>
